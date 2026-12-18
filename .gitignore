@@ -1,3 +1,5 @@
 /Frame-macOS.zip
 /Frame.app/
 __pycache__/
+
+/Frame-build.*/
