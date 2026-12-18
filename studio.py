@@ -1,6 +1,8 @@
 """Local, single-user video studio."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import math
+import mimetypes
 import subprocess
 import sys
 from pathlib import Path
@@ -15,6 +17,27 @@ import make_videos as video
 HOME = Path(__file__).resolve().parent
 DESKTOP = __name__ == '__main__' and '--desktop' in sys.argv
 OUTPUT = Path.home()/'Movies'/'Frame' if DESKTOP else HOME/'output'
+
+
+def edit_job(job, edit):
+    def number(key, low, high):
+        value = edit[key]
+        if type(value) not in (int, float) or not low <= value <= high:
+            raise ValueError(f'{key} ngoài phạm vi {low}–{high}')
+        return value
+
+    start = round(number('start', 0, job['duration']) * video.RATE)
+    stop = round(number('stop', 0, job['duration']) * video.RATE)
+    if stop <= start:
+        raise ValueError('Điểm kết thúc phải sau điểm bắt đầu')
+    delay = round(number('intro', 0, 60) * 1000)
+    gap = round(number('gap', 0, 60) * 1000)
+    frames = math.ceil(((delay + gap) * (video.RATE // 1000) + stop - start) / video.FRAME_SAMPLES)
+    volume = number('volume', 0, 100) / 100
+    return dict(job, offset=number('offset', 0, 3600), zoom=number('zoom', 10, 250), x=number('x', -50, 50),
+                y=number('y', -50, 50), delay=delay, main_frames=frames,
+                total=frames / video.FPS + video.ENDING_SECONDS,
+                trim=f'atrim=start_sample={start}:end_sample={stop},asetpts=PTS-STARTPTS,volume={volume},')
 
 
 class Studio(BaseHTTPRequestHandler):
@@ -33,12 +56,13 @@ class Studio(BaseHTTPRequestHandler):
             return self.send_error(403)
         if self.path == '/':
             return self.reply((HOME/'studio.html').read_bytes(), 'text/html; charset=utf-8')
-        target = self.server.files.get(self.path)
+        target = self.server.files.get(self.path) or self.server.media.get(self.path)
         if not target or not target.is_file():
             return self.send_error(404)
         with target.open('rb') as src:
             self.send_response(200)
-            self.send_header('Content-Type', 'video/mp4')
+            self.send_header('Content-Type', mimetypes.guess_type(target.name)[0] or 'application/octet-stream')
+            self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Content-Length', str(target.stat().st_size))
             self.end_headers()
             shutil.copyfileobj(src, self.wfile)
@@ -60,14 +84,13 @@ class Studio(BaseHTTPRequestHandler):
             s.stopping = True
             return True
         if self.path == '/new':
-            s.temp = TemporaryDirectory()
-            s.batch = secrets.token_hex(12)
-            s.jobs = []
-            return s.batch
+            s.pending = TemporaryDirectory()
+            s.token = secrets.token_hex(12)
+            return s.token
         _, batch, action, *parts = self.path.split('/')
-        if batch != s.batch:
+        if batch != (s.batch if action == 'render' else s.token):
             raise ValueError('Phiên đã thay đổi. Hãy kiểm tra lại.')
-        root = Path(s.temp.name)
+        root = Path((s.temp if action == 'render' else s.pending).name)
         if action == 'upload':
             kind, encoded = parts
             name = unquote(encoded)
@@ -110,13 +133,28 @@ class Studio(BaseHTTPRequestHandler):
                     shutil.copyfile(src, images/name)
             def folder(key):
                 return root/key if (root/key).exists() else HOME/key
-            s.args = SimpleNamespace(images=images, audios=folder('audios'), assets=folder('assets'),
+            args = SimpleNamespace(images=images, audios=folder('audios'), assets=folder('assets'),
                                      output=OUTPUT/batch, overwrite=False, **opts)
-            s.jobs = video.plan(s.args)
-            return [[j['audio'].name, j['image'].name, j['platform'], round(j['total'], 3)]
-                    for j in s.jobs]
+            s.jobs = video.plan(args)
+            s.args, s.temp, s.batch = args, s.pending, batch
+            s.media = {}
+            listing = []
+            for index, job in enumerate(s.jobs):
+                urls = {}
+                for key in ('image', 'audio', 'end', 'bg', 'outro'):
+                    url = f'/{batch}/media/{index}/{key}'
+                    s.media[url] = job[key]
+                    urls[key] = url
+                listing.append(dict(urls=urls, duration=job['duration'], platform=job['platform'],
+                                    image=job['image'].name, audio=job['audio'].name))
+            return listing
         if action == 'render':
             job = s.jobs[int(parts[0])]
+            if length:
+                job = edit_job(job, json.loads(self.rfile.read(length)))
+                if job['target'].exists():
+                    target = job['target']
+                    job['target'] = target.with_name(f'{target.stem}_{secrets.token_hex(4)}.mp4')
             video.render(job, s.args)
             path = '/' + batch + '/' + job['target'].name
             s.files[path] = job['target']
@@ -128,6 +166,7 @@ if __name__ == '__main__':
     with HTTPServer(('127.0.0.1', 0 if DESKTOP else 8765), Studio) as server:
         HOST = '127.0.0.1:' + str(server.server_port)
         server.files = {}
+        server.media = {}
         server.batch = None
         server.stopping = False
         url = 'http://' + HOST
