@@ -1,24 +1,45 @@
-"""Build a Finder launcher using the Mac's Python and FFmpeg."""
+"""Build a native AppleScript launcher with the system tools on macOS."""
 from pathlib import Path
 import plistlib
-from zipfile import ZipFile, ZIP_DEFLATED
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent
-CONTENTS = 'Frame.app/Contents/'
-INFO = dict(CFBundleName='Frame', CFBundleExecutable='Frame',
-            CFBundleIdentifier='local.frame.videostudio', CFBundlePackageType='APPL',
-            CFBundleShortVersionString='1.0', CFBundleVersion='1',
-            NSHighResolutionCapable=True, NSMoviesFolderUsageDescription='Lưu video vào Movies/Frame.')
+FILES = ('studio.py', 'studio.html', 'make_videos.py', 'assets/outro.mp3',
+         'images/bg.png', 'images/end-facebook.png', 'images/end-instagram.png')
+
+
+def package(app):
+    contents = app/'Contents'
+    resources = contents/'Resources'
+    for name in FILES:
+        target = resources/name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT/name, target)
+    shutil.copyfile(ROOT/'macos/Frame', resources/'Frame')
+    plist = contents/'Info.plist'
+    info = plistlib.loads(plist.read_bytes())
+    info.update(CFBundleName='Frame', CFBundleIdentifier='local.frame.videostudio',
+                CFBundleShortVersionString='1.1', CFBundleVersion='2',
+                NSMoviesFolderUsageDescription='Lưu video vào Movies/Frame.')
+    plist.write_bytes(plistlib.dumps(info))
 
 
 def build():
+    if sys.platform != 'darwin':
+        raise SystemExit('Hãy chạy python3 build_macos.py trên macOS để tạo Frame.app.')
     archive = ROOT/'Frame-macOS.zip'
-    with ZipFile(archive, 'w', ZIP_DEFLATED) as bundle:
-        bundle.writestr(CONTENTS+'Info.plist', plistlib.dumps(INFO))
-        bundle.write(ROOT/'macos/Frame', CONTENTS+'MacOS/Frame')
-        for name in ('studio.py', 'studio.html', 'make_videos.py', 'assets/outro.mp3',
-                     'images/bg.png', 'images/end-facebook.png', 'images/end-instagram.png'):
-            bundle.write(ROOT/name, CONTENTS+'Resources/'+name)
+    with TemporaryDirectory(dir=ROOT) as tmp:
+        app = Path(tmp)/'Frame.app'
+        subprocess.run(['/usr/bin/osacompile', '-o', app, ROOT/'macos/Frame.applescript'], check=True)
+        package(app)
+        subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', app], check=True)
+        subprocess.run(['/usr/bin/codesign', '--verify', '--strict', app], check=True)
+        result = Path(tmp)/archive.name
+        subprocess.run(['/usr/bin/ditto', '-c', '-k', '--keepParent', app, result], check=True)
+        result.replace(archive)
     print(archive)
 
 

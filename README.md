@@ -30,13 +30,15 @@ Nếu đã có dự án, mở Terminal tại thư mục `video-editor`. Để th
 
 ### 3. Build và mở ứng dụng
 
-Từ thư mục chứa `build_macos.py`, chạy các lệnh sau.
+Trên Mac, nhấp đúp vào `Build Frame.command` trong thư mục dự án hoặc chạy lệnh sau trong Terminal.
 
 ```bash
-python3 build_macos.py
-ditto -x -k Frame-macOS.zip .
-open Frame.app
+bash "Build Frame.command"
 ```
+
+Script gọi `python3 build_macos.py`, giải nén ZIP vào thư mục mới `Frame-build.XXXXXX` và mở ứng dụng. Mỗi bản build có thư mục riêng để tránh trộn tệp với bản cũ. Chỉ build trên Mac vì cần osacompile và codesign. Nếu macOS yêu cầu công cụ dòng lệnh, chạy `xcode-select --install` và chờ cài xong.
+
+Nếu gặp lỗi `-1712` khi mở bản cũ, chạy `python3 studio.py --desktop` tại thư mục dự án để mở trực tiếp. Khi dùng bản mới, xem log bằng `tail -n 30 ~/Library/Logs/Frame.log`. Nếu có dòng “Mở”, thử dán URL ở dòng đó vào trình duyệt. Đóng phiên bằng **Thoát Frame** trước khi mở lại.
 
 Giao diện sẽ mở trong trình duyệt. Bạn có thể kéo `Frame.app` vào Applications rồi nhấp đúp để mở lần sau. Bản tự build chưa được ký bằng Developer ID hay công chứng bởi Apple.
 

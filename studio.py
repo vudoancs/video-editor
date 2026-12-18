@@ -172,6 +172,7 @@ if __name__ == '__main__':
         url = 'http://' + HOST
         if DESKTOP:
             OUTPUT.mkdir(parents=True, exist_ok=True)
+            print('Mở ' + url + '/#desktop', flush=True)
             subprocess.run(['/usr/bin/open', url + '/#desktop'], check=True)
         else:
             print('Mở ' + url, flush=True)
