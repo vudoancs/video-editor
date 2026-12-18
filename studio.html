@@ -4,39 +4,81 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Frame • Xưởng video</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#19233d;font:15px/1.5 system-ui}
-main,nav{max-width:1100px;margin:auto;padding:22px}header{background:#16203a;color:white}
-nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-nav b{font-size:21px;letter-spacing:2px}nav span{color:#c9d4f1}i{color:#80e6cc}
-h1{margin:10px 0 4px}p,small{color:#596781;margin:0 0 20px}h2{font-size:18px;margin:0 0 18px}
-article{display:grid;grid-template-columns:1.2fr 1fr;gap:18px}
-section,footer{background:white;border:1px solid #dfe4ee;border-radius:16px;padding:22px;margin-bottom:18px;min-width:0}
-label,summary{display:block;font-weight:600;font-size:14px}summary{cursor:pointer;color:#4941bd}
-input,select,button,::file-selector-button{font:inherit;border:1px solid #d7ddec;border-radius:9px;background:white;color:inherit;padding:10px}
-input,select{width:100%;margin:6px 0 14px;font-weight:400}
-input[type=file]{background:#f7f8fe;border-style:dashed;font-size:13px}
-::file-selector-button,button{font-weight:600;cursor:pointer;color:#473bb3}
-::file-selector-button{margin-right:10px;padding:6px 10px}
-button:last-child{background:#5046cf;color:white;border-color:transparent}
-button:hover{filter:brightness(.93)}button:disabled{opacity:.45;cursor:default}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
-aside{background:#eaf7f4;color:#215e58;padding:14px;border-radius:10px;font-size:14px}
-fieldset{border:0;padding:0;margin:0;min-width:0}details label{margin-top:12px}
-table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
-td,th{padding:10px;border-bottom:1px solid #eee}th{color:#596781}#results{overflow:auto}
-#status{overflow-wrap:anywhere;flex:1;min-width:180px}a{color:#473bb3}
-@media(max-width:740px){article{display:block}main,nav{padding:14px}section{padding:16px}}
+*{box-sizing:border-box}body{margin:0;background:#101115;color:#eceef5;font:14px/1.5 system-ui;color-scheme:dark;--accent:#67e5c3;--line:#33363f}
+header,footer,.bar,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{padding:12px 20px;background:#1d1f26;border-bottom:1px solid var(--line)}
+header b{letter-spacing:3px;font-size:18px;margin-right:18px}i,a,time,output{color:var(--accent)}
+button,input,select{border:1px solid #40434f;border-radius:7px;background:#2a2d36;color:inherit;padding:8px 12px;font:inherit;max-width:100%}
+button,summary,input[type=range]{cursor:pointer}button:hover,button.active{border-color:var(--accent);color:var(--accent)}
+.primary,.primary:hover{background:var(--accent);color:#102c28;font-weight:700;border-color:transparent}
+button:disabled{opacity:.4;cursor:default}small,p,summary,#status{color:#afb4c4}h2{font-size:14px;margin:0 0 14px}
+main{display:grid;grid-template-columns:minmax(205px,19%) 1fr 270px;gap:1px;background:var(--line)}
+section,aside,article,dialog{background:#1b1d24;padding:16px;min-width:0}
+aside{height:clamp(450px,calc(100vh - 330px),850px);overflow:auto}
+article{background:#101115;display:flex;flex-direction:column}
+.bar{justify-content:space-between}.row{justify-content:center}
+#list button{display:flex;text-align:left;gap:10px;align-items:center;width:100%;margin-bottom:7px;padding:7px}
+#list img{width:42px;height:54px;object-fit:contain;background:black;border-radius:4px}
+#list span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:12px}
+#stage{flex:1;min-height:270px;display:grid;place-items:center;margin:10px 0;background:radial-gradient(#30323b .8px,transparent 1px) 0 0/14px 14px;position:relative;container-type:size}
+#frame{position:absolute;overflow:hidden;aspect-ratio:9/16;height:min(97cqh,170cqw);background:#000 center/cover;touch-action:none;cursor:move;box-shadow:0 5px 30px #0008}
+#frame.square{aspect-ratio:1;height:min(97cqh,97cqw)}
+#frame img,#frame video{position:absolute;object-fit:contain;transform:translate(-50%,-50%);pointer-events:none}
+#end{inset:50%;width:100%;height:100%;background:black}
+time{font:14px monospace}label{display:block;font-size:13px;margin-bottom:10px}input,select{width:100%;padding:6px;accent-color:var(--accent)}
+input[type=range]{padding:0;margin:7px 0}output{float:right}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 9px}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+#tracks{position:relative;touch-action:none;cursor:crosshair;margin:12px 8px 0}
+#ruler{display:flex;justify-content:space-between;color:#aeb4c3;font:11px monospace;padding-bottom:11px;background:repeating-linear-gradient(90deg,#575967 0 1px,transparent 1px 2%) bottom/100% 5px no-repeat}
+.track{display:flex;height:46px;background:#101218;margin-top:5px;border-radius:6px;overflow:hidden}
+.clip{padding:10px;white-space:nowrap;overflow:hidden;background:#35498a;border:1px solid #728cf2;border-radius:6px;font-size:13px}
+#ending{background:#593974;border-color:#a572ca;flex:1}
+#wave{position:relative;background:#17493f;border:1px solid #4dcfaf;border-radius:5px;cursor:grab}
+canvas{width:100%;height:100%;display:block}
+.handle{position:absolute;top:0;height:100%;width:10px;padding:0;cursor:ew-resize;background:var(--accent);border:0;border-radius:3px}
+#right{right:0}#left{left:0}#outro{position:absolute;bottom:0;height:46px;background:#483455;color:#dab8f7}
+#needle{position:absolute;top:0;bottom:-5px;width:2px;background:#ffaf77;pointer-events:none}
+#needle:before{content:'';position:absolute;left:-5px;border:6px solid transparent;border-top:10px solid #ffaf77}
+dialog{width:min(850px,96vw);border:1px solid #464852;border-radius:15px;color:inherit}
+dialog::backdrop{background:#050608bc}fieldset{border:0;padding:0;min-width:0}form article{display:grid;grid-template-columns:1fr 1fr;gap:1px;padding:0}
+#status{flex:1;overflow-wrap:anywhere}footer{border-top:1px solid var(--line)}#downloads{display:flex;flex-wrap:wrap;gap:14px}
+@media(max-width:850px){main{grid-template-columns:1fr}aside{height:auto;max-height:360px}#list{display:flex;overflow:auto}#list button{min-width:170px}form article{grid-template-columns:1fr}#stage{min-height:360px}}
 </style>
-<header><nav><button hidden id="quit">Thoát Frame</button><b><i>▶</i> FRAME</b><span>Facebook Reels　/　Instagram</span></nav></header>
+<header><b><i>▸</i> FRAME</b><button id="import">＋ Nhập tệp</button><span id="status" role="status">Chọn ảnh hoặc MP4 và âm thanh để bắt đầu</span>
+<button id="single" disabled>Xuất clip</button><button id="render" class="primary" disabled>Xuất tất cả ↑</button><button id="quit" hidden>Thoát Frame</button></header>
 <main>
-<h1>Tạo video hàng loạt</h1>
-<p>Mỗi audio tạo một video dọc 9:16 và một video vuông 1:1.</p>
+<aside><div class="bar"><h2>Thư viện</h2><small id="count"></small></div><div id="list"><p>Mỗi audio ghép với hai ảnh để tạo video Facebook và Instagram.</p></div></aside>
+<article>
+<div class="bar"><strong id="title">Xem trước</strong><small id="ratio">1080 × 1920　30 fps</small></div>
+<div id="stage"><button id="add" class="primary">＋ Nhập ảnh, MP4 và âm thanh</button>
+<div id="frame" hidden><img id="photo" alt=""><video id="movie" playsinline muted loop hidden></video><img id="end" alt="" hidden></div></div>
+<div class="row"><button id="home" title="Về đầu">|◀</button><button id="play" disabled>▷ Phát</button><time id="clock">00:00.00 / 00:00.00</time></div>
+</article>
+<aside>
+<fieldset id="tools" disabled>
+<div class="bar"><strong>Hình ảnh</strong><button id="reset">Đặt lại</button></div>
+<p>Kéo ảnh trong khung để di chuyển.</p>
+<label id="offsetLabel" hidden>Video bắt đầu từ (giây)<input type="number" min="0" step="0.1" id="offset"></label><div id="sliders"></div>
+<hr><h2>Âm thanh · giây</h2>
+<div class="grid" id="times"></div>
+<label>Âm lượng <output id="gain"></output><input type="range" min="0" max="100" id="volume"></label>
+<button id="apply">Áp dụng khoảng nghỉ cho cả lô</button>
+</fieldset></aside>
+</main>
+<section>
+<div class="bar"><strong>Dòng thời gian</strong><small>Nhấp để tua　·　Kéo sóng âm để đổi thời điểm phát　·　Kéo hai mép để cắt</small></div>
+<div id="tracks"><div id="ruler"></div>
+<div class="track"><div class="clip" id="visual">Ảnh</div><div class="clip" id="ending">Thẻ kết thúc · 4s</div></div>
+<div class="track"><div id="wave" hidden><canvas width="1600" height="80"></canvas><button class="handle" title="Cắt đầu" id="left"></button><button class="handle" title="Cắt cuối" id="right"></button></div><div id="outro" class="clip" hidden>Outro</div></div>
+<div id="needle"></div></div></section>
+<footer><small id="location">MP4　·　H.264　·　AAC</small><div id="downloads"></div></footer>
+<dialog id="modal"><div class="bar"><h2>Nhập và cài đặt lô video</h2><button id="close">Đóng</button></div>
 <form id="editor"><fieldset id="fields"><article>
 <section><h2>01　Tệp đầu vào</h2>
 <p id="hint">Để trống để dùng tệp có sẵn. Chọn tệp mới để thay cả nhóm tương ứng trong lần xuất này.</p>
-<label>Ảnh nội dung · images/
-<input type="file" multiple accept="image/*" id="images"></label>
-<p>Ảnh lẻ cho Facebook, ảnh chẵn kế tiếp cho Instagram. Ví dụ 001.png và 002.png.</p>
+<label>Ảnh hoặc MP4 · images/
+<input type="file" multiple accept="image/*,video/mp4" id="images"></label>
+<p>Số lẻ cho Facebook, số chẵn kế tiếp cho Instagram. Ví dụ 001.mp4 và 002.png. Video lặp và dùng audio riêng.</p>
 <div id="thumbs"></div>
 <label>Âm thanh chính · audios/
 <input type="file" multiple accept="audio/*" id="audios"></label>
@@ -56,107 +98,314 @@ td,th{padding:10px;border-bottom:1px solid #eee}th{color:#596781}#results{overfl
 <label>Chất lượng (CRF)<input name="crf" type="number" min="0" max="51" value="18" required></label>
 <label>Tốc độ xuất<select name="preset"><option value="ultrafast">Nhanh nhất</option><option value="veryfast">Rất nhanh</option><option value="fast">Nhanh</option><option value="medium" selected>Cân bằng</option><option value="slow">Chậm</option></select></label>
 </div><p>CRF càng thấp, ảnh càng nét và dung lượng càng lớn.</p>
-<aside id="timeline"></aside></section>
-</article></fieldset>
-<footer><strong role="status" id="status">Sẵn sàng kiểm tra</strong>
-<button type="reset">Đặt lại</button><button>Kiểm tra</button><button type="button" id="render" disabled>Xuất video</button></footer>
-</form>
-<section id="results" hidden><h2>Danh sách ghép</h2><table><thead><tr><th>Audio</th><th>Ảnh</th><th>Nền tảng</th><th>Thời lượng</th><th>Kết quả</th></tr></thead><tbody></tbody></table></section>
-</main>
+</section></article></fieldset>
+<footer><span id="info">Nhập lại sẽ thay các chỉnh sửa hiện tại.</span><button type="reset">Đặt lại</button><button class="primary">Kiểm tra</button></footer></form></dialog>
 <script>
-const $=id=>document.getElementById(id), form=$('editor'), rows=document.querySelector('tbody')
-let base, urls=[]
-const desktop=location.hash==='#desktop'
-if(desktop){
-  $('hint').textContent='Chọn ảnh và audio từ máy Mac. Ảnh nền, thẻ kết thúc và lời chào đã có sẵn.'
-  $('images').required=$('audios').required=true
-  $('quit').hidden=false
-  $('quit').onclick=async()=>{
-    await post('/quit')
-    document.body.innerHTML='<main><h1>Đã thoát Frame</h1>Bạn có thể đóng thẻ này.</main>'
-  }
+const $=id=>document.getElementById(id), form=$('editor'), desktop=location.hash==='#desktop'
+const ctx=new AudioContext(), clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
+const statusText=t=>$('status').textContent=t
+let jobs=[], job, opts, base, pos=0, running=false, origin, sources=[], sequence=0, busy=false
+const defaults=j=>({offset:0,x:0,y:0,zoom:100,start:0,stop:j.duration,intro:opts.intro,gap:opts.gap,volume:100})
+const audioLength=e=>e.stop-e.start
+function transition(e){
+  const samples=Math.round(e.stop*48000)-Math.round(e.start*48000)+48*(Math.round(e.intro*1000)+Math.round(e.gap*1000))
+  return Math.ceil(samples/1600)/30
 }
-function refresh(){
-  $('render').disabled=true
-  $('results').hidden=true
-  $('status').textContent='Sẵn sàng kiểm tra'
-  $('timeline').textContent='Thời lượng ≈ audio + '+(+form.intro.value + +form.gap.value + 4)+' giây (gồm 4 giây kết thúc).'
+const duration=e=>transition(e)+4
+function stamp(t){
+  const cs=Math.round(t*100)
+  return [Math.floor(cs/6000),Math.floor(cs/100)%60,cs%100].map(n=>String(n).padStart(2,'0')).join(':').replace(/:(..)$/,'.$1')
 }
-function previews(){
-  urls.forEach(url=>URL.revokeObjectURL(url))
-  urls=[]
-  $('thumbs').replaceChildren()
-  for(const f of Array.from($('images').files).slice(0,6)){
-    const img=new Image(60,68)
-    img.style.objectFit='contain'
-    img.title=img.alt=f.name
-    img.src=URL.createObjectURL(f)
-    urls.push(img.src)
-    $('thumbs').append(img)
-  }
-}
-$('images').onchange=previews
-form.oninput=refresh
-form.onreset=()=>setTimeout(()=>{refresh();previews()},0)
-refresh()
 async function post(path,body){
-  const res=await fetch(path,{method:'POST',headers:{'X-Studio':'1'},body})
-  const data=await res.json()
-  if(!res.ok) throw Error(data.error)
+  const r=await fetch(path,{method:'POST',headers:{'X-Studio':'1'},body})
+  const data=await r.json()
+  if(!r.ok) throw Error(data.error)
   return data
 }
-async function run(task){
+if(desktop){
+  $('hint').textContent='Chọn ảnh hoặc MP4 và audio chính. Nền và thẻ kết thúc đã có sẵn.'
+  $('images').required=$('audios').required=true
+  $('quit').hidden=false
+  $('quit').onclick=async()=>{pause();await post('/quit');document.body.textContent='Đã thoát Frame. Bạn có thể đóng thẻ này.'}
+}
+$('import').onclick=$('add').onclick=()=>{pause();$('modal').showModal()}
+$('close').onclick=()=>$('modal').close()
+form.onsubmit=async event=>{
+  event.preventDefault()
+  const config=Object.fromEntries(new FormData(form))
+  for(const k in config) if(k!=='preset') config[k]=Number(config[k])
+  config.custom=!!$('images').files.length
+  $('info').textContent='Đang kiểm tra…'
+  $('modal').querySelectorAll('button').forEach(b=>b.disabled=true)
   $('fields').disabled=true
-  document.querySelectorAll('button').forEach(b=>b.disabled=true)
-  try{await task()}catch(e){$('status').textContent=e.message}
+  $('modal').oncancel=e=>e.preventDefault()
+  try{
+    const pending='/'+await post('/new')
+    const files=document.querySelectorAll('[type=file]')
+    for(const input of files) for(const file of input.files){
+      const name=input.dataset.name||file.name
+      const kind=input.id||(name==='outro.mp3'?'assets':'special')
+      await post(pending+'/upload/'+kind+'/'+encodeURIComponent(name),file)
+    }
+    jobs=await post(pending+'/plan',JSON.stringify(config))
+    base=pending
+    opts=config
+    $('list').replaceChildren()
+    $('downloads').replaceChildren()
+    $('count').textContent=jobs.length+' clip'
+    jobs.forEach((j,i)=>{
+      j.edit=defaults(j)
+      j.button=document.createElement('button')
+      j.motion=j.image.toLowerCase().endsWith('.mp4')
+      const img=new Image(), label=document.createElement('span')
+      img.src=j.motion?j.urls.end:j.urls.image
+      label.textContent=j.image+' · '+(i%2?'IG':'FB')
+      label.append(document.createElement('br'),document.createElement('small'))
+      j.button.title=j.audio
+      j.button.append(img,label)
+      j.button.onclick=()=>selectClip(j)
+      $('list').append(j.button)
+    })
+    $('modal').close()
+    $('info').textContent='Nhập lại sẽ thay các chỉnh sửa hiện tại.'
+    selectClip(jobs[0])
+  }catch(err){$('info').textContent=err.message}
   finally{
+    $('modal').querySelectorAll('button').forEach(b=>b.disabled=false)
     $('fields').disabled=false
-    document.querySelectorAll('button:not(#render)').forEach(b=>b.disabled=false)
+    $('modal').oncancel=null
   }
 }
-form.onsubmit=e=>{
-  e.preventDefault()
-  refresh()
-  const opts=Object.fromEntries(new FormData(form))
-  for(const k in opts) if(k!=='preset') opts[k]=Number(opts[k])
-  opts.custom=!!$('images').files.length
-  run(async()=>{
-    $('status').textContent='Đang kiểm tra tệp…'
-    base='/'+await post('/new')
-    for(const input of document.querySelectorAll('[type=file]')){
-      for(const file of input.files){
-        const name=input.dataset.name||file.name
-        const kind=input.id||(name==='outro.mp3'?'assets':'special')
-        await post(base+'/upload/'+kind+'/'+encodeURIComponent(name),file)
-      }
-    }
-    const jobs=await post(base+'/plan',JSON.stringify(opts))
-    rows.replaceChildren()
-    for(const [audio,img,platform,total] of jobs){
-      const row=rows.insertRow()
-      for(const value of [audio,img,platform,total+' s','Chờ xuất']) row.insertCell().textContent=value
-    }
-    $('results').hidden=false
-    $('status').textContent=jobs.length+' video hợp lệ'
-    $('render').disabled=false
-  })
+async function decode(url){
+  const response=await fetch(url)
+  if(!response.ok) throw Error('Không đọc được audio')
+  return ctx.decodeAudioData(await response.arrayBuffer())
 }
-$('render').onclick=()=>run(async()=>{
-  let failed=0, i=0
-  for(const row of rows.rows){
-    $('status').textContent='Đang xuất '+(i+1)+' / '+rows.rows.length
-    const cell=row.cells[4]
-    try{
-      const link=document.createElement('a')
-      link.href=await post(base+'/render/'+i)
-      link.download=''
-      link.textContent='Tải MP4'
-      cell.replaceChildren(link)
-    }catch(e){failed++;cell.textContent=e.message}
-    i++
+async function selectClip(j){
+  pause()
+  const id=++sequence
+  job?.button.classList.remove('active')
+  if(job) delete job.buffers
+  job=j
+  j.button.classList.add('active')
+  pos=0
+  const square=j.platform==='instagram'
+  $('title').textContent=square?'Instagram':'Facebook Reels'
+  $('ratio').textContent='1080 × '+(square?1080:1920)+'　30 fps'
+  $('frame').classList.toggle('square',square)
+  $('frame').style.backgroundImage=square?'url('+j.urls.bg+')':'none'
+  const movie=$('movie')
+  if(movie.src.startsWith('blob:'))URL.revokeObjectURL(movie.src)
+  movie.removeAttribute('src')
+  movie.load()
+  movie.hidden=$('offsetLabel').hidden=!j.motion
+  $('photo').hidden=j.motion
+  if(!j.motion)$('photo').src=j.urls.image
+  $('end').src=j.urls.end
+  $('add').hidden=true
+  for(const key of ['frame','wave','outro']) $(key).hidden=false
+  for(const key of ['tools','single','render']) $(key).disabled=false
+  $('visual').textContent=j.image
+  $('play').disabled=true
+  statusText(j.audio)
+  paint()
+  try{
+    if(j.motion){
+      const blob=await (await fetch(j.urls.image)).blob()
+      if(id!==sequence)return
+      movie.src=URL.createObjectURL(blob)
+      movie.onloadedmetadata=()=>seek(pos)
+      movie.onerror=()=>statusText('Không xem được video. Hãy dùng MP4 H.264.')
+    }
+    const buffers=await Promise.all([decode(j.urls.audio),decode(j.urls.outro)])
+    if(id!==sequence)return
+    j.buffers=buffers
+    $('play').disabled=false
+    drawWave()
+  }catch(err){if(id===sequence)statusText('Trình duyệt không giải mã được audio để nghe thử. Vẫn có thể xuất MP4.')}
+}
+function drawWave(){
+  const c=document.querySelector('canvas'), pen=c.getContext('2d')
+  pen.clearRect(0,0,c.width,c.height)
+  if(!job.buffers)return
+  const buf=job.buffers[0], data=buf.getChannelData(0), e=job.edit
+  const step=audioLength(e)*buf.sampleRate/c.width
+  pen.fillStyle='#63e1bd'
+  for(let x=0;x<c.width;x+=4){
+    const i=Math.floor(e.start*buf.sampleRate+x*step)
+    let peak=0
+    for(let k=i;k<i+step*4 && k<data.length;k+=Math.max(1,Math.floor(step/10))) peak=Math.max(peak,Math.abs(data[k]))
+    const h=Math.min(39,1+peak*65)
+    pen.fillRect(x,40-h,2,h*2)
   }
-  $('status').textContent=(i-failed)+' video đã lưu tại '+(desktop?'~/Movies/Frame':'output')+base+' · '+failed+' lỗi'
-  $('render').disabled=!failed
+}
+function seek(t){
+  if(!job)return
+  const e=job.edit, total=duration(e)
+  pos=clamp(t,0,total)
+  $('end').hidden=pos<transition(e)
+  const movie=$('movie')
+  if(job.motion && movie.readyState>=1){
+    const t=(pos+e.offset)%movie.duration
+    if(!running||Math.abs(movie.currentTime-t)>.15)movie.currentTime=t
+    if(!$('end').hidden)movie.pause()
+  }
+  $('clock').textContent=stamp(pos)+' / '+stamp(total)
+  $('needle').style.left=100*pos/total+'%'
+}
+function paint(){
+  const e=job.edit, ig=job.platform==='instagram'
+  for(const k in e){
+    $(k).value=Number(e[k].toFixed(3))
+    if($(k+'Val')) $(k+'Val').textContent=e[k]+'%'
+  }
+  $('gain').textContent=e.volume+'%'
+  Object.assign($(job.motion?'movie':'photo').style,{width:e.zoom*(ig?opts.ig_width/1080:1)+'%',height:e.zoom*(ig?opts.ig_height/1080:1)+'%',left:50+e.x+'%',top:50+e.y+'%'})
+  const total=duration(e), pct=t=>100*t/total+'%'
+  $('visual').style.width=pct(transition(e))
+  $('outro').style.left=pct(transition(e))
+  $('outro').style.right='0'
+  $('wave').style.width=pct(audioLength(e))
+  $('wave').style.marginLeft=pct(e.intro)
+  $('ruler').replaceChildren()
+  for(let i=0;i<=5;i++){
+    const mark=document.createElement('span')
+    mark.textContent=(total*i/5).toFixed(1)+'s'
+    $('ruler').append(mark)
+  }
+  for(const j of jobs) j.button.querySelector('small').textContent=stamp(duration(j.edit))
+  seek(pos)
+  drawWave()
+}
+for(const [k,title,min,max] of [['zoom','Tỷ lệ',10,250],['x','Vị trí X',-50,50],['y','Vị trí Y',-50,50]]){
+  $('sliders').insertAdjacentHTML('beforeend','<label>'+title+'<output id="'+k+'Val"></output><input type="range" id="'+k+'" min="'+min+'" max="'+max+'"></label>')
+}
+for(const [k,label] of Object.entries({start:'Cắt từ',stop:'Đến',intro:'Chờ đầu',gap:'Nghỉ cuối'})){
+  $('times').insertAdjacentHTML('beforeend','<label>'+label+'<input id="'+k+'" type="number" min="0" step="0.1"></label>')
+}
+function update(k,n){
+  const e=job.edit, min=Math.min(.05,job.duration)
+  if(k==='offset') n=clamp(n,0,Math.min(3600,Math.max(0,($('movie').duration||3600)-.001)))
+  if(k==='start') n=clamp(n,0,e.stop-min)
+  if(k==='stop') n=clamp(n,e.start+min,job.duration)
+  if(k==='intro'||k==='gap') n=clamp(n,0,60)
+  e[k]=n
+  paint()
+}
+$('tools').querySelectorAll('input').forEach(input=>{
+  input[input.type==='range'?'oninput':'onchange']=()=>{pause();update(input.id,+input.value)}
 })
-</script>
-</html>
+$('reset').onclick=()=>{pause();job.edit=defaults(job);pos=0;paint()}
+$('apply').onclick=()=>{
+  const {intro,gap}=job.edit
+  for(const j of jobs) Object.assign(j.edit,{intro,gap})
+  paint()
+  statusText('Đã áp dụng chờ đầu và nghỉ cuối cho '+jobs.length+' clip')
+}
+function drag(el,begin){
+  el.onpointerdown=event=>{
+    if(!job||busy)return
+    event.preventDefault()
+    pause()
+    el.setPointerCapture(event.pointerId)
+    el.onpointermove=begin(event)
+    el.onlostpointercapture=()=>el.onpointermove=null
+  }
+}
+drag($('frame'),ev=>{
+  if(!$('end').hidden)return null
+  const {x,y}=job.edit, r=$('frame').getBoundingClientRect()
+  return p=>{
+    job.edit.x=clamp(Math.round(x+100*(p.clientX-ev.clientX)/r.width),-50,50)
+    job.edit.y=clamp(Math.round(y+100*(p.clientY-ev.clientY)/r.height),-50,50)
+    paint()
+  }
+})
+drag($('tracks'),ev=>{
+  const r=$('tracks').getBoundingClientRect(), e={...job.edit}, scale=duration(e)/r.width
+  const scrub=p=>seek((p.clientX-r.left)*scale)
+  scrub(ev)
+  return p=>{
+    const d=Math.round((p.clientX-ev.clientX)*scale*100)/100
+    if(ev.target.id==='left'){
+      const shift=clamp(d,Math.max(-e.intro,-e.start),Math.min(60-e.intro,e.stop-e.start-.05))
+      job.edit.intro=e.intro+shift
+      update('start',e.start+shift)
+    }else if(ev.target.id==='right') update('stop',e.stop+d)
+    else if($('wave').contains(ev.target))update('intro',e.intro+d)
+    else scrub(p)
+  }
+})
+function pause(){
+  running=false
+  $('movie').pause()
+  sources.forEach(s=>s.stop())
+  sources=[]
+  $('play').textContent='▷ Phát'
+}
+function tick(){
+  if(!running)return
+  seek(ctx.currentTime-origin)
+  if(pos>=duration(job.edit))pause()
+  else requestAnimationFrame(tick)
+}
+$('play').onclick=async()=>{
+  if(running)return pause()
+  await ctx.resume()
+  const e=job.edit
+  if(pos>=duration(e))pos=0
+  origin=ctx.currentTime-pos
+  function schedule(buffer,at,offset,length,volume){
+    const skip=Math.max(0,pos-at)
+    if(skip>=length)return
+    const src=ctx.createBufferSource(), gain=ctx.createGain()
+    src.buffer=buffer
+    gain.gain.value=volume
+    src.connect(gain).connect(ctx.destination)
+    src.start(origin+at+skip,offset+skip,length-skip)
+    sources.push(src)
+  }
+  schedule(job.buffers[0],e.intro,e.start,audioLength(e),e.volume/100)
+  schedule(job.buffers[1],transition(e),0,4,1)
+  if(job.motion && pos<transition(e)) $('movie').play().catch(()=>statusText('Không phát được video nguồn'))
+  running=true
+  $('play').textContent='Ⅱ Dừng'
+  tick()
+}
+$('home').onclick=()=>{pause();seek(0)}
+document.onkeydown=e=>{
+  if(e.code==='Space'&&!busy&&!$('modal').open&&!e.target.matches('input,select,button')){
+    e.preventDefault()
+    $('play').click()
+  }
+}
+async function render(list){
+  pause()
+  busy=true
+  const disabled=[...document.querySelectorAll('button:enabled, #tools')].filter(b=>!b.disabled)
+  disabled.forEach(b=>b.disabled=true)
+  let failed=0
+  for(const [i,j] of list.entries()){
+    statusText('Đang xuất '+(i+1)+' / '+list.length)
+    try{
+      const url=await post(base+'/render/'+jobs.indexOf(j),JSON.stringify(j.edit))
+      const link=document.createElement('a')
+      link.href=url
+      link.download=''
+      link.textContent='↓ '+url.split('/').pop()
+      $('downloads').append(link)
+    }catch(err){
+      failed++
+      const msg=document.createElement('span')
+      msg.textContent=j.image+' · '+err.message
+      $('downloads').append(msg)
+    }
+  }
+  disabled.forEach(b=>b.disabled=false)
+  busy=false
+  statusText((list.length-failed)+' video đã lưu · '+failed+' lỗi')
+  $('location').textContent=(desktop?'~/Movies/Frame':'output')+base
+}
+$('single').onclick=()=>render([job])
+$('render').onclick=()=>render(jobs)
+</script></html>

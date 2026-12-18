@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-IMAGE_EXTS = {'.png', '.jpg', '.jpeg', '.webp', '.bmp'}
+IMAGE_EXTS = {'.png', '.jpg', '.jpeg', '.webp', '.bmp', '.mp4'}
 AUDIO_EXTS = {'.mp3', '.wav', '.m4a', '.aac', '.flac', '.ogg', '.opus'}
 SPECIAL_IMAGES = {'bg.png', 'end-facebook.png', 'end-instagram.png'}
 FPS = 30
@@ -161,16 +161,28 @@ def render(job, args):
         command += ['-f', 'lavfi', '-i', f'color=c=black:s={width}x{height}:r={FPS}']
         base = '[0:v]format=rgba[base]'
         box_w, box_h = width, height
-    command += ['-loop', '1', '-framerate', str(FPS), '-i', str(job['image']),
+    zoom = job.get('zoom', 100) / 100
+    box_w, box_h = max(1, round(box_w * zoom)), max(1, round(box_h * zoom))
+    dx = round(width * job.get('x', 0) / 100)
+    dy = round(height * job.get('y', 0) / 100)
+    trim = job.get('trim', '')
+    delay = job.get('delay', args.intro * 1000)
+    motion = job['image'].suffix.lower() == '.mp4'
+    if motion:
+        command += ['-stream_loop', '-1']
+    else:
+        command += ['-loop', '1', '-framerate', str(FPS)]
+    visual = f"fps={FPS},trim=start={job.get('offset', 0)},setpts=PTS-STARTPTS," if motion else ''
+    command += ['-i', str(job['image']),
                 '-loop', '1', '-framerate', str(FPS), '-i', str(job['end']),
                 '-i', str(job['audio']), '-i', str(job['outro'])]
     # Chuẩn hóa audio: reset timestamp, 48 kHz, stereo, float trước khi nối.
     norm = (f'asetpts=PTS-STARTPTS,aresample={RATE},'
             f'aformat=sample_fmts=fltp:sample_rates={RATE}:channel_layouts=stereo')
     filters = (
-        base + f';[1:v]scale={box_w}:{box_h}:force_original_aspect_ratio=decrease,'
+        base + f';[1:v]{visual}scale={box_w}:{box_h}:force_original_aspect_ratio=decrease,'
         f'format=rgba,pad={box_w}:{box_h}:(ow-iw)/2:(oh-ih)/2:color=black@0,setsar=1[fg];'
-        '[base][fg]overlay=(W-w)/2:(H-h)/2:format=auto,format=yuv420p,'
+        f'[base][fg]overlay=(W-w)/2+({dx}):(H-h)/2+({dy}):format=auto,format=yuv420p,'
         f'trim=end_frame={main_frames},setpts=PTS-STARTPTS[main];'
         # Thẻ kết thúc: giữ tỷ lệ, không crop, nền đen (kể cả vùng trong suốt).
         f'color=c=black:s={width}x{height}:r={FPS},format=rgba[endbg];'
@@ -179,7 +191,7 @@ def render(job, args):
         f'trim=end_frame={ENDING_FRAMES},setpts=PTS-STARTPTS[end];'
         '[main][end]concat=n=2:v=1:a=0[v];'
         # Đệm im lặng đến đúng frame chuyển cảnh.
-        f'[3:a:0]{norm},adelay={args.intro*1000}:all=1,apad,'
+        f'[3:a:0]{norm},{trim}adelay={delay}:all=1,apad,'
         f'atrim=end_sample={main_frames*FRAME_SAMPLES},asetpts=PTS-STARTPTS[a1];'
         # Outro phát một lần ngay khi thẻ kết thúc xuất hiện, phần còn lại im lặng.
         f'[4:a:0]{norm},apad,atrim=end_sample={ENDING_SAMPLES},asetpts=PTS-STARTPTS[a2];'

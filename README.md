@@ -43,16 +43,26 @@ Giao diện sẽ mở trong trình duyệt. Bạn có thể kéo `Frame.app` và
 ### 4. Kiểm tra và cập nhật
 
 - Chọn hai ảnh như `001.png`, `002.png` và một audio như `001_intro.mp3`. Nền, hai ảnh kết thúc và outro đã có trong ứng dụng.
-- Nhấn **Kiểm tra**. Khi thấy hai video hợp lệ, nhấn **Xuất video**. Trong Finder, nhấn **⌘⇧G** và nhập `~/Movies/Frame/` để xem kết quả.
+- Nhấn **Kiểm tra**. Khi thấy hai video hợp lệ, nhấn **Xuất tất cả**. Trong Finder, nhấn **⌘⇧G** và nhập `~/Movies/Frame/` để xem kết quả.
 - Chọn **Thoát Frame** trước khi đóng tab. Khi có phiên bản mới, chạy `git pull --ff-only` trên nhánh cần dùng và lặp lại bước 3. Nếu đã chép ứng dụng vào Applications, thay bản cũ bằng bản vừa build. Video trong Movies được giữ nguyên.
+
+## Chỉnh từng clip trong Frame
+
+1. Chọn **Nhập tệp** rồi chọn ảnh hoặc MP4 đánh số theo cặp và audio chính. Ví dụ, ghép `001.mp4` và `002.png` với `001.wav`. Nhấn **Kiểm tra** để mở thư viện.
+2. Chọn clip bên trái. Kéo trực tiếp hình trong khung hoặc chỉnh **Tỷ lệ**, **Vị trí X** và **Vị trí Y**. Phần vượt khung sẽ bị cắt. Với MP4, chọn giây bắt đầu trong video nguồn. Nên dùng H.264 để trình duyệt xem trước được.
+3. Nhấp vào dòng thời gian để tua. Kéo phần giữa sóng âm để đổi thời gian chờ đầu. Kéo hai mép để chọn đoạn audio hoặc nhập **Cắt từ** và **Đến** theo giây trong audio gốc. Khoảng nghỉ cuối là thời gian từ khi hết lời đến thẻ kết thúc.
+4. Nhấn **Phát** để nghe thử. **Áp dụng khoảng nghỉ cho cả lô** chỉ sao chép thời gian chờ đầu và nghỉ cuối. **Đặt lại** trong bảng chỉnh sửa khôi phục clip đang chọn.
+5. Nhấn **Xuất clip** hoặc **Xuất tất cả**. Tải MP4 ở cuối màn hình. Các chỉnh sửa chỉ lưu trong tab hiện tại và mất khi tải lại trang hoặc nhập lô mới.
+
+Thời lượng clip bằng thời gian chờ đầu + đoạn audio đã chọn + nghỉ cuối (làm tròn lên khung hình) + thẻ kết thúc 4 giây. Video nguồn chạy từ mốc đã chọn, lặp từ đầu nếu thiếu thời lượng và dừng khi hiện thẻ kết thúc. Frame bỏ âm thanh gốc của MP4 và dùng audio riêng cùng outro. Mỗi clip dùng một nguồn hình. Khi xem trước, trình duyệt tải toàn bộ MP4 đang chọn vào bộ nhớ.
 
 ## Giao diện web cục bộ
 
 Sau khi cài FFmpeg, chạy `python3 studio.py` trong thư mục dự án và mở [Frame](http://127.0.0.1:8765/) trên cùng máy. Windows dùng `py studio.py`. Dùng một tab và giữ terminal mở đến khi xuất xong.
 
-1. Để trống để dùng tệp trong dự án hoặc chọn toàn bộ nhóm ảnh nội dung và nhóm audio cần thay. Có thể thay riêng từng ảnh nền, ảnh kết thúc và outro trong mục mở rộng. Tệp chọn từ trình duyệt chỉ dùng tạm cho lần xuất hiện tại.
+1. Nhấn **Nhập tệp**. Để trống để dùng tệp trong dự án hoặc chọn toàn bộ nhóm ảnh nội dung và nhóm audio cần thay. Có thể thay riêng từng ảnh nền, ảnh kết thúc và outro trong mục mở rộng. Tệp chọn từ trình duyệt chỉ dùng tạm cho lần xuất hiện tại.
 2. Chỉnh thời gian, kích thước ảnh Instagram, chất lượng và tốc độ. Nhấn **Kiểm tra** để xem từng cặp ảnh và audio cùng thời lượng dự kiến.
-3. Nhấn **Xuất video**. Tải từng MP4 hoặc lấy cả bộ trong `output/<mã phiên>/`. Các lần xuất trước được giữ lại. Nhấn Ctrl+C ở terminal để tắt máy chủ.
+3. Nhấn **Xuất tất cả**. Tải từng MP4 hoặc lấy cả bộ trong `output/<mã phiên>/`. Các lần xuất trước được giữ lại. Nhấn Ctrl+C ở terminal để tắt máy chủ.
 
 Dòng thời gian bên dưới dùng giá trị mặc định. Khi chạy bằng dòng lệnh, dùng `--intro 1 --gap 2` để đặt khoảng lặng trước và sau audio (số giây nguyên từ 0 đến 60).
 
@@ -84,7 +94,7 @@ assets/
   outro.mp3
 ```
 
-Ảnh nội dung phải có tên chỉ gồm số (không tính đuôi file). Hỗ trợ PNG/JPG/JPEG/WebP/BMP. Audio có tên bắt đầu bằng số, hỗ trợ MP3/WAV/M4A/AAC/FLAC/OGG/Opus. Không đọc thư mục con.
+Ảnh nội dung phải có tên chỉ gồm số (không tính đuôi file). Hỗ trợ PNG/JPG/JPEG/WebP/BMP và MP4. Audio có tên bắt đầu bằng số, hỗ trợ MP3/WAV/M4A/AAC/FLAC/OGG/Opus. Không đọc thư mục con.
 
 Audio xếp theo giá trị số tăng dần, không theo thứ tự chữ. Mỗi audio ghép với cặp ảnh lẻ–chẵn tăng dần: audio đầu tiên + ảnh 001 Facebook + ảnh 002 Instagram; audio thứ hai + ảnh 003 Facebook + ảnh 004 Instagram. Nếu bắt đầu từ ảnh 005/006 cũng được. Cặp lẻ n bắt buộc có ảnh chẵn n+1. Số đầu tên audio không cần trùng số tên ảnh. Không chấp nhận trùng giá trị số, kể cả 1.png và 001.jpg. Yêu cầu đúng 2 ảnh nội dung cho mỗi audio.
 
