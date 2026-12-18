@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame • Xưởng video</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#19233d;font:15px/1.5 system-ui}
+main,nav{max-width:1100px;margin:auto;padding:22px}header{background:#16203a;color:white}
+nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav b{font-size:21px;letter-spacing:2px}nav span{color:#c9d4f1}i{color:#80e6cc}
+h1{margin:10px 0 4px}p,small{color:#596781;margin:0 0 20px}h2{font-size:18px;margin:0 0 18px}
+article{display:grid;grid-template-columns:1.2fr 1fr;gap:18px}
+section,footer{background:white;border:1px solid #dfe4ee;border-radius:16px;padding:22px;margin-bottom:18px;min-width:0}
+label,summary{display:block;font-weight:600;font-size:14px}summary{cursor:pointer;color:#4941bd}
+input,select,button,::file-selector-button{font:inherit;border:1px solid #d7ddec;border-radius:9px;background:white;color:inherit;padding:10px}
+input,select{width:100%;margin:6px 0 14px;font-weight:400}
+input[type=file]{background:#f7f8fe;border-style:dashed;font-size:13px}
+::file-selector-button,button{font-weight:600;cursor:pointer;color:#473bb3}
+::file-selector-button{margin-right:10px;padding:6px 10px}
+button:last-child{background:#5046cf;color:white;border-color:transparent}
+button:hover{filter:brightness(.93)}button:disabled{opacity:.45;cursor:default}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+aside{background:#eaf7f4;color:#215e58;padding:14px;border-radius:10px;font-size:14px}
+fieldset{border:0;padding:0;margin:0;min-width:0}details label{margin-top:12px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+td,th{padding:10px;border-bottom:1px solid #eee}th{color:#596781}#results{overflow:auto}
+#status{overflow-wrap:anywhere;flex:1;min-width:180px}a{color:#473bb3}
+@media(max-width:740px){article{display:block}main,nav{padding:14px}section{padding:16px}}
+</style>
+<header><nav><button hidden id="quit">Thoát Frame</button><b><i>▶</i> FRAME</b><span>Facebook Reels　/　Instagram</span></nav></header>
+<main>
+<h1>Tạo video hàng loạt</h1>
+<p>Mỗi audio tạo một video dọc 9:16 và một video vuông 1:1.</p>
+<form id="editor"><fieldset id="fields"><article>
+<section><h2>01　Tệp đầu vào</h2>
+<p id="hint">Để trống để dùng tệp có sẵn. Chọn tệp mới để thay cả nhóm tương ứng trong lần xuất này.</p>
+<label>Ảnh nội dung · images/
+<input type="file" multiple accept="image/*" id="images"></label>
+<p>Ảnh lẻ cho Facebook, ảnh chẵn kế tiếp cho Instagram. Ví dụ 001.png và 002.png.</p>
+<div id="thumbs"></div>
+<label>Âm thanh chính · audios/
+<input type="file" multiple accept="audio/*" id="audios"></label>
+<p>Tên bắt đầu bằng số, ví dụ 001_intro.mp3.</p>
+<details><summary>Ảnh nền, ảnh kết thúc và lời chào cuối</summary>
+<label>Nền Instagram<input type="file" accept=".png" data-name="bg.png"></label>
+<label>Kết thúc Facebook<input type="file" accept=".png" data-name="end-facebook.png"></label>
+<label>Kết thúc Instagram<input type="file" accept=".png" data-name="end-instagram.png"></label>
+<label>Âm thanh cuối · tối đa 4 giây<input type="file" accept=".mp3" data-name="outro.mp3"></label>
+</details></section>
+<section><h2>02　Cài đặt video</h2>
+<div class="grid">
+<label>Im lặng đầu (giây)<input type="number" name="intro" min="0" max="60" value="1" required></label>
+<label>Nghỉ sau lời (giây)<input type="number" name="gap" min="0" max="60" value="2" required></label>
+<label>Rộng ảnh IG (px)<input name="ig_width" type="number" min="1" max="1080" value="960" required></label>
+<label>Cao ảnh IG (px)<input name="ig_height" type="number" min="1" max="1080" value="960" required></label>
+<label>Chất lượng (CRF)<input name="crf" type="number" min="0" max="51" value="18" required></label>
+<label>Tốc độ xuất<select name="preset"><option value="ultrafast">Nhanh nhất</option><option value="veryfast">Rất nhanh</option><option value="fast">Nhanh</option><option value="medium" selected>Cân bằng</option><option value="slow">Chậm</option></select></label>
+</div><p>CRF càng thấp, ảnh càng nét và dung lượng càng lớn.</p>
+<aside id="timeline"></aside></section>
+</article></fieldset>
+<footer><strong role="status" id="status">Sẵn sàng kiểm tra</strong>
+<button type="reset">Đặt lại</button><button>Kiểm tra</button><button type="button" id="render" disabled>Xuất video</button></footer>
+</form>
+<section id="results" hidden><h2>Danh sách ghép</h2><table><thead><tr><th>Audio</th><th>Ảnh</th><th>Nền tảng</th><th>Thời lượng</th><th>Kết quả</th></tr></thead><tbody></tbody></table></section>
+</main>
+<script>
+const $=id=>document.getElementById(id), form=$('editor'), rows=document.querySelector('tbody')
+let base, urls=[]
+const desktop=location.hash==='#desktop'
+if(desktop){
+  $('hint').textContent='Chọn ảnh và audio từ máy Mac. Ảnh nền, thẻ kết thúc và lời chào đã có sẵn.'
+  $('images').required=$('audios').required=true
+  $('quit').hidden=false
+  $('quit').onclick=async()=>{
+    await post('/quit')
+    document.body.innerHTML='<main><h1>Đã thoát Frame</h1>Bạn có thể đóng thẻ này.</main>'
+  }
+}
+function refresh(){
+  $('render').disabled=true
+  $('results').hidden=true
+  $('status').textContent='Sẵn sàng kiểm tra'
+  $('timeline').textContent='Thời lượng ≈ audio + '+(+form.intro.value + +form.gap.value + 4)+' giây (gồm 4 giây kết thúc).'
+}
+function previews(){
+  urls.forEach(url=>URL.revokeObjectURL(url))
+  urls=[]
+  $('thumbs').replaceChildren()
+  for(const f of Array.from($('images').files).slice(0,6)){
+    const img=new Image(60,68)
+    img.style.objectFit='contain'
+    img.title=img.alt=f.name
+    img.src=URL.createObjectURL(f)
+    urls.push(img.src)
+    $('thumbs').append(img)
+  }
+}
+$('images').onchange=previews
+form.oninput=refresh
+form.onreset=()=>setTimeout(()=>{refresh();previews()},0)
+refresh()
+async function post(path,body){
+  const res=await fetch(path,{method:'POST',headers:{'X-Studio':'1'},body})
+  const data=await res.json()
+  if(!res.ok) throw Error(data.error)
+  return data
+}
+async function run(task){
+  $('fields').disabled=true
+  document.querySelectorAll('button').forEach(b=>b.disabled=true)
+  try{await task()}catch(e){$('status').textContent=e.message}
+  finally{
+    $('fields').disabled=false
+    document.querySelectorAll('button:not(#render)').forEach(b=>b.disabled=false)
+  }
+}
+form.onsubmit=e=>{
+  e.preventDefault()
+  refresh()
+  const opts=Object.fromEntries(new FormData(form))
+  for(const k in opts) if(k!=='preset') opts[k]=Number(opts[k])
+  opts.custom=!!$('images').files.length
+  run(async()=>{
+    $('status').textContent='Đang kiểm tra tệp…'
+    base='/'+await post('/new')
+    for(const input of document.querySelectorAll('[type=file]')){
+      for(const file of input.files){
+        const name=input.dataset.name||file.name
+        const kind=input.id||(name==='outro.mp3'?'assets':'special')
+        await post(base+'/upload/'+kind+'/'+encodeURIComponent(name),file)
+      }
+    }
+    const jobs=await post(base+'/plan',JSON.stringify(opts))
+    rows.replaceChildren()
+    for(const [audio,img,platform,total] of jobs){
+      const row=rows.insertRow()
+      for(const value of [audio,img,platform,total+' s','Chờ xuất']) row.insertCell().textContent=value
+    }
+    $('results').hidden=false
+    $('status').textContent=jobs.length+' video hợp lệ'
+    $('render').disabled=false
+  })
+}
+$('render').onclick=()=>run(async()=>{
+  let failed=0, i=0
+  for(const row of rows.rows){
+    $('status').textContent='Đang xuất '+(i+1)+' / '+rows.rows.length
+    const cell=row.cells[4]
+    try{
+      const link=document.createElement('a')
+      link.href=await post(base+'/render/'+i)
+      link.download=''
+      link.textContent='Tải MP4'
+      cell.replaceChildren(link)
+    }catch(e){failed++;cell.textContent=e.message}
+    i++
+  }
+  $('status').textContent=(i-failed)+' video đã lưu tại '+(desktop?'~/Movies/Frame':'output')+base+' · '+failed+' lỗi'
+  $('render').disabled=!failed
+})
+</script>
+</html>

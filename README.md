@@ -1,6 +1,60 @@
 # Tạo Facebook Reels và Instagram Post
 
-Yêu cầu: Python 3.9+, FFmpeg (có libx264) và ffprobe trong PATH. Không cần cài thư viện pip.
+## Tự build Frame trên macOS
+
+Frame mở giao diện trong trình duyệt mặc định. Ứng dụng dùng Python và FFmpeg trên máy Mac mỗi lần chạy. Git chỉ chứa mã nguồn và tài nguyên cần cho việc build. Bạn tạo ZIP trên máy mình.
+
+### 1. Chuẩn bị một lần
+
+Nếu chưa có Homebrew, cài theo [brew.sh](https://brew.sh/) rồi làm theo phần Next steps của trình cài đặt. Mở Terminal và chạy các lệnh sau để cài và kiểm tra công cụ.
+
+```bash
+brew install python ffmpeg
+python3 --version
+ffprobe -version
+ffmpeg -hide_banner -encoders | grep ' libx264 '
+```
+
+Cần Python 3.9 trở lên và dòng cuối phải hiển thị bộ mã hóa libx264.
+
+### 2. Lấy mã nguồn
+
+Nếu chưa có dự án, chạy hai lệnh sau.
+
+```bash
+git clone https://github.com/vudoancs/video-editor.git
+cd video-editor
+```
+
+Nếu đã có dự án, mở Terminal tại thư mục `video-editor`. Để thử trước khi PR được gộp, chạy `git fetch origin` rồi `git switch work`. Sau khi PR được gộp, dùng `git switch main`. Cập nhật nhánh đã chọn bằng `git pull --ff-only`.
+
+### 3. Build và mở ứng dụng
+
+Từ thư mục chứa `build_macos.py`, chạy các lệnh sau.
+
+```bash
+python3 build_macos.py
+ditto -x -k Frame-macOS.zip .
+open Frame.app
+```
+
+Giao diện sẽ mở trong trình duyệt. Bạn có thể kéo `Frame.app` vào Applications rồi nhấp đúp để mở lần sau. Bản tự build chưa được ký bằng Developer ID hay công chứng bởi Apple.
+
+### 4. Kiểm tra và cập nhật
+
+- Chọn hai ảnh như `001.png`, `002.png` và một audio như `001_intro.mp3`. Nền, hai ảnh kết thúc và outro đã có trong ứng dụng.
+- Nhấn **Kiểm tra**. Khi thấy hai video hợp lệ, nhấn **Xuất video**. Trong Finder, nhấn **⌘⇧G** và nhập `~/Movies/Frame/` để xem kết quả.
+- Chọn **Thoát Frame** trước khi đóng tab. Khi có phiên bản mới, chạy `git pull --ff-only` trên nhánh cần dùng và lặp lại bước 3. Nếu đã chép ứng dụng vào Applications, thay bản cũ bằng bản vừa build. Video trong Movies được giữ nguyên.
+
+## Giao diện web cục bộ
+
+Sau khi cài FFmpeg, chạy `python3 studio.py` trong thư mục dự án và mở [Frame](http://127.0.0.1:8765/) trên cùng máy. Windows dùng `py studio.py`. Dùng một tab và giữ terminal mở đến khi xuất xong.
+
+1. Để trống để dùng tệp trong dự án hoặc chọn toàn bộ nhóm ảnh nội dung và nhóm audio cần thay. Có thể thay riêng từng ảnh nền, ảnh kết thúc và outro trong mục mở rộng. Tệp chọn từ trình duyệt chỉ dùng tạm cho lần xuất hiện tại.
+2. Chỉnh thời gian, kích thước ảnh Instagram, chất lượng và tốc độ. Nhấn **Kiểm tra** để xem từng cặp ảnh và audio cùng thời lượng dự kiến.
+3. Nhấn **Xuất video**. Tải từng MP4 hoặc lấy cả bộ trong `output/<mã phiên>/`. Các lần xuất trước được giữ lại. Nhấn Ctrl+C ở terminal để tắt máy chủ.
+
+Dòng thời gian bên dưới dùng giá trị mặc định. Khi chạy bằng dòng lệnh, dùng `--intro 1 --gap 2` để đặt khoảng lặng trước và sau audio (số giây nguyên từ 0 đến 60).
 
 ## 1. Cài FFmpeg
 
@@ -73,12 +127,12 @@ D = thời lượng audio chính.
 
 | Thời gian | Hình | Âm thanh |
 |---|---|---|
-| 0 → 2s | Ảnh nội dung | Im lặng |
-| 2s → D+2 | Ảnh nội dung | Toàn bộ audio chính |
-| D+2 → D+4 | Ảnh nội dung | Nghỉ 2 giây (im lặng) |
-| D+4 → D+8 | Thẻ kết thúc của nền tảng | outro.mp3 phát một lần ngay khi thẻ xuất hiện, sau đó im lặng |
+| 0 → 1s | Ảnh nội dung | Im lặng |
+| 1s → D+1 | Ảnh nội dung | Toàn bộ audio chính |
+| D+1 → D+3 | Ảnh nội dung | Nghỉ 2 giây (im lặng) |
+| D+3 → D+7 | Thẻ kết thúc của nền tảng | outro.mp3 phát một lần ngay khi thẻ xuất hiện, sau đó im lặng |
 
-Tổng thời lượng: D + 8 giây. Ví dụ audio 30 giây → video 38 giây.
+Tổng thời lượng: D + 7 giây. Ví dụ audio 30 giây → video 37 giây.
 
 Thời điểm chuyển cảnh được làm tròn lên frame kế tiếp ở 30 FPS (khoảng nghỉ có thể dài hơn 2 giây tối đa 1 frame ≈ 0,033s), không bao giờ cắt lời ở cuối audio chính. Thẻ kết thúc luôn kéo dài đúng 4 giây (120 frame). Outro không bị kéo giãn, lặp lại hay trộn đè lên audio chính. Thời lượng audio được đo bằng cách giải mã thật, không dựa vào metadata.
 

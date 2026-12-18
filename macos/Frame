@@ -1,0 +1,14 @@
+#!/bin/sh
+export PATH="/opt/homebrew/bin:/usr/local/bin:/Library/Frameworks/Python.framework/Versions/Current/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export PYTHONDONTWRITEBYTECODE=1
+cd "$(dirname "$0")/../Resources" || exit 1
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3,9))' 2>/dev/null ||
+   ! command -v ffprobe >/dev/null ||
+   ! ffmpeg -hide_banner -encoders 2>/dev/null | grep -q ' libx264 '; then
+    /usr/bin/osascript -e 'display alert "Frame cần Python 3.9+ và FFmpeg" message "Nếu đã có Homebrew, chạy trong Terminal: brew install python ffmpeg. Sau đó mở lại Frame."'
+    exit 1
+fi
+if ! python3 studio.py --desktop; then
+    /usr/bin/osascript -e 'display alert "Frame không thể mở" message "Kiểm tra quyền ghi vào thư mục Movies và trình duyệt mặc định."'
+    exit 1
+fi

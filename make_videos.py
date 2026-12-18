@@ -17,11 +17,9 @@ SPECIAL_IMAGES = {'bg.png', 'end-facebook.png', 'end-instagram.png'}
 FPS = 30
 RATE = 48000
 FRAME_SAMPLES = RATE // FPS   # 1600 mẫu audio cho mỗi frame video
-INTRO_SECONDS = 2             # im lặng trước audio chính
+INTRO_SECONDS = 1             # im lặng trước audio chính
 GAP_SECONDS = 2               # nghỉ sau audio chính, trước thẻ kết thúc + outro
 ENDING_SECONDS = 4            # thời lượng thẻ kết thúc
-INTRO_SAMPLES = INTRO_SECONDS * RATE
-GAP_SAMPLES = GAP_SECONDS * RATE
 ENDING_FRAMES = ENDING_SECONDS * FPS
 ENDING_SAMPLES = ENDING_SECONDS * RATE
 
@@ -132,7 +130,7 @@ def plan(args):
     for (number, audio), odd in zip(audios.items(), odds):
         samples = audio_samples(audio)
         # Chuyển cảnh ở biên frame đầu tiên sau audio chính + khoảng nghỉ (không cắt lời).
-        main_frames = math.ceil((INTRO_SAMPLES + samples + GAP_SAMPLES) / FRAME_SAMPLES)
+        main_frames = math.ceil(((args.intro + args.gap) * RATE + samples) / FRAME_SAMPLES)
         for platform, image in [('facebook', images[odd]), ('instagram', images[odd+1])]:
             target = (args.output / platform / f'{number:03d}_{platform}.mp4').resolve()
             if target in {audio, image, bg, outro, *ends.values()}:
@@ -180,8 +178,8 @@ def render(job, args):
         '[endbg][endfg]overlay=(W-w)/2:(H-h)/2:format=auto,format=yuv420p,'
         f'trim=end_frame={ENDING_FRAMES},setpts=PTS-STARTPTS[end];'
         '[main][end]concat=n=2:v=1:a=0[v];'
-        # Audio chính bắt đầu ở giây 2, đệm im lặng (khoảng nghỉ 2s) đến đúng frame chuyển cảnh.
-        f'[3:a:0]{norm},adelay={INTRO_SECONDS*1000}:all=1,apad,'
+        # Đệm im lặng đến đúng frame chuyển cảnh.
+        f'[3:a:0]{norm},adelay={args.intro*1000}:all=1,apad,'
         f'atrim=end_sample={main_frames*FRAME_SAMPLES},asetpts=PTS-STARTPTS[a1];'
         # Outro phát một lần ngay khi thẻ kết thúc xuất hiện, phần còn lại im lặng.
         f'[4:a:0]{norm},apad,atrim=end_sample={ENDING_SAMPLES},asetpts=PTS-STARTPTS[a2];'
@@ -213,6 +211,8 @@ def main():
     parser.add_argument('--output', type=Path, default=home/'output')
     parser.add_argument('--ig-width', type=int, default=960, help='Hộp ảnh nội dung Instagram, mặc định 960')
     parser.add_argument('--ig-height', type=int, default=960, help='Hộp ảnh nội dung Instagram, mặc định 960')
+    parser.add_argument("--intro", type=int, default=INTRO_SECONDS, choices=range(61), metavar="0..60")
+    parser.add_argument("--gap", type=int, default=GAP_SECONDS, choices=range(61), metavar="0..60")
     parser.add_argument('--crf', type=int, default=18, help='0..51; số nhỏ nét hơn, file lớn hơn')
     parser.add_argument('--preset', choices=['ultrafast', 'veryfast', 'fast', 'medium', 'slow'], default='medium')
     parser.add_argument('--check', action='store_true', help='Chỉ kiểm tra và in kế hoạch ghép file')
